@@ -68,6 +68,62 @@ body {
   padding: 0 24px;
 }
 
+/* Banner de la tasa oficial BCV */
+.rate-banner {
+  background: linear-gradient(90deg, var(--secondary), var(--primary-dark));
+  border-bottom: 1px solid rgba(207, 95, 140, 0.35);
+  color: var(--light);
+  font-size: 0.82rem;
+}
+
+.rate-banner[hidden] {
+  display: none;
+}
+
+.rate-banner-inner {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 6px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  text-align: center;
+}
+
+.rate-banner-inner i {
+  color: var(--primary-light);
+}
+
+.rate-banner-label {
+  color: var(--gray-light);
+}
+
+.rate-banner-value {
+  font-weight: 800;
+  color: #fff;
+  font-size: 0.92rem;
+}
+
+.rate-banner-unit {
+  color: var(--gray-light);
+}
+
+.rate-banner-date {
+  color: var(--gray-light);
+  opacity: 0.85;
+}
+
+.rate-banner-date::before {
+  content: "·";
+  margin-right: 6px;
+}
+
+.rate-banner-date:empty {
+  display: none;
+}
+
 /* ============================================================
    2. MENU (NAVBAR) - HORIZONTAL STICKY
    ============================================================ */
@@ -511,18 +567,39 @@ body {
   top: 70px;
   z-index: 900;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 10px;
-  justify-content: center;
+  justify-content: flex-start;
   margin-bottom: 36px;
   padding: 14px 18px;
   background: rgba(8, 4, 14, 0.92);
   border: 1px solid rgba(207, 95, 140, 0.2);
   border-radius: 14px;
   overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--primary) transparent;
+  -webkit-overflow-scrolling: touch;
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+
+.brand-filter::-webkit-scrollbar {
+  height: 6px;
+}
+
+.brand-filter::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.brand-filter::-webkit-scrollbar-thumb {
+  background: rgba(207, 95, 140, 0.5);
+  border-radius: 999px;
+}
+
+.brand-filter::-webkit-scrollbar-thumb:hover {
+  background: var(--primary);
 }
 
 .brand-filter-btn {
@@ -653,7 +730,7 @@ body {
 }
 
 .product-flip-card {
-  height: 520px;
+  height: 420px;
 }
 
 .flip-card-inner {
@@ -702,7 +779,7 @@ body {
 .product-front-image {
   position: relative;
   width: 100%;
-  height: 240px;
+  height: 190px;
   background: linear-gradient(135deg, #1a1430, #1c1633);
   overflow: hidden;
 }
@@ -832,6 +909,7 @@ body {
   display: flex;
   flex-direction: column;
   height: 100%;
+  overflow-y: auto;
   transform-style: preserve-3d;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
@@ -865,7 +943,7 @@ body {
    ============================================================ */
 .card-image-container {
   position: relative;
-  height: 220px;
+  height: 170px;
   overflow: hidden;
   background: linear-gradient(135deg, #1a1430, #1c1633);
 }
@@ -1015,6 +1093,13 @@ body {
   font-size: 0.82rem;
   color: var(--gray);
   text-decoration: line-through;
+}
+
+.price-bs {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--gray-light);
+  white-space: nowrap;
 }
 
 /* Boton de pedido por WhatsApp */
@@ -1470,14 +1555,31 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: auto;
+}
+
+.cart-item-prices {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
 }
 
 .cart-item-price {
   font-size: 0.9rem;
   font-weight: 800;
   color: var(--primary);
+}
+
+.cart-item-price-bs {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--gray-light);
+  white-space: nowrap;
 }
 
 .qty-controls {
@@ -1554,6 +1656,21 @@ body {
   font-size: 1.3rem;
   color: var(--light);
   font-weight: 800;
+}
+
+.cart-total-values {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.total-bs {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--primary-light);
+  white-space: nowrap;
 }
 
 .cart-checkout-btn,
@@ -1910,11 +2027,11 @@ body.overlay-open .whatsapp-float {
   }
 
   .flip-card {
-    height: 500px;
+    height: 390px;
   }
 
   .product-flip-card {
-    height: 520px;
+    height: 400px;
   }
 
   /* Objetivos de toque mas grandes para los dedos */
@@ -2073,15 +2190,15 @@ body.overlay-open .whatsapp-float {
   }
 
   .product-flip-card {
-    height: 480px;
+    height: 360px;
   }
 
   .product-front-image {
-    height: 170px;
+    height: 135px;
   }
 
   .card-image-container {
-    height: 150px;
+    height: 120px;
   }
 
   .product-front-info {

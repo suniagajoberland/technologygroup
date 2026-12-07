@@ -47,6 +47,10 @@
  * ============================================================
  */
 
+/* Tasa de respaldo del BCV (Bs por USD). Se usa solo si la API
+   en vivo no responde. Actualizala manualmente cuando cambie. */
+const BCV_FALLBACK_RATE = 936.35;
+
 const productFamilies = [
   {
     "section": "lamparas",

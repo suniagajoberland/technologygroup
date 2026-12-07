@@ -90,6 +90,17 @@
     <!-- SEO_DATA_END -->
   </head>
   <body>
+    <!-- TASA OFICIAL DEL BANCO CENTRAL DE VENEZUELA -->
+    <div class="rate-banner" id="rateBanner" hidden>
+      <div class="rate-banner-inner">
+        <i class="fas fa-money-bill-transfer" aria-hidden="true"></i>
+        <span class="rate-banner-label">Tasa BCV:</span>
+        <strong class="rate-banner-value" id="bcvRateValue">—</strong>
+        <span class="rate-banner-unit">Bs por USD</span>
+        <span class="rate-banner-date" id="bcvRateDate"></span>
+      </div>
+    </div>
+
     <!-- ================================================
          MENU (NAVBAR) HORIZONTAL STICKY CON BUSCADOR
          ================================================ -->
@@ -320,7 +331,10 @@
       <footer class="cart-footer">
         <div class="cart-total-row">
           <span>Total estimado</span>
-          <strong id="cartTotal">$0.00</strong>
+          <span class="cart-total-values">
+            <strong id="cartTotal">$0.00</strong>
+            <span class="total-bs" id="cartTotalBs" hidden></span>
+          </span>
         </div>
         <button type="button" class="cart-checkout-btn" id="checkoutBtn">
           <i class="fas fa-file-pdf" aria-hidden="true"></i> Generar presupuesto PDF
@@ -371,7 +385,10 @@
           </label>
           <div class="checkout-total-row">
             <span>Total del presupuesto</span>
-            <strong id="checkoutTotal">$0.00</strong>
+            <span class="cart-total-values">
+              <strong id="checkoutTotal">$0.00</strong>
+              <span class="total-bs" id="checkoutTotalBs" hidden></span>
+            </span>
           </div>
           <button type="submit" class="pdf-download-btn">
             <i class="fas fa-file-pdf" aria-hidden="true"></i> Descargar presupuesto en PDF

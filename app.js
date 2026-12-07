@@ -25,23 +25,32 @@ const cartClose = document.getElementById('cartClose');
 const cartItemsContainer = document.getElementById('cartItems');
 const cartSubtitle = document.getElementById('cartSubtitle');
 const cartTotal = document.getElementById('cartTotal');
+const cartTotalBs = document.getElementById('cartTotalBs');
 const cartCheckoutBtn = document.getElementById('checkoutBtn');
 const clearCartBtn = document.getElementById('clearCartBtn');
 const checkoutModal = document.getElementById('checkoutModal');
 const checkoutClose = document.getElementById('checkoutClose');
 const checkoutTotal = document.getElementById('checkoutTotal');
+const checkoutTotalBs = document.getElementById('checkoutTotalBs');
 const invoiceForm = document.getElementById('invoiceForm');
 const formError = document.getElementById('formError');
 const toast = document.getElementById('toast');
+const rateBanner = document.getElementById('rateBanner');
+const bcvRateValue = document.getElementById('bcvRateValue');
+const bcvRateDate = document.getElementById('bcvRateDate');
 const CARD_SIZES = '(max-width: 768px) 46vw, (max-width: 1024px) 30vw, (max-width: 1199px) 23vw, 18vw';
 const PLACEHOLDER_IMAGE = 'img/opt/og-image.jpg';
 const CART_STORAGE_KEY = 'tg_carrito';
+const BCV_API_URL = 'https://ve.dolarapi.com/v1/dolares/oficial';
+const BCV_CACHE_KEY = 'tg_bcv_rate';
+const BCV_CACHE_TTL = 60 * 60 * 1000;
 
 let currentSearchTerm = '';
 let currentSearchRaw = '';
 let currentBrandFilter = 'all';
 let brands = [];
 let currentPage = 1;
+let bcvRate = null;
 const MOBILE_QUERY = window.matchMedia('(max-width: 768px)');
 
 function getPerPage() {
@@ -107,6 +116,103 @@ function formatCurrency(amount) {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
     })}`;
+}
+
+/* ============================================================
+   TASA OFICIAL BCV (BANCO CENTRAL DE VENEZUELA)
+   ============================================================ */
+function formatBcvDate(value) {
+    const date = value ? new Date(value) : new Date();
+    if (Number.isNaN(date.getTime())) return '';
+    return date.toLocaleDateString('es-VE', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+    });
+}
+
+function renderBcvRate(rate, dateValue) {
+    if (!rateBanner || !Number.isFinite(rate) || rate <= 0) return;
+    const rateChanged = bcvRate !== rate;
+    bcvRate = rate;
+    if (bcvRateValue) {
+        bcvRateValue.textContent = Number(rate).toLocaleString('es-VE', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        });
+    }
+    const dateText = formatBcvDate(dateValue);
+    if (bcvRateDate) bcvRateDate.textContent = dateText ? `Actualizada ${dateText}` : '';
+    rateBanner.hidden = false;
+    refreshBolivarAmounts();
+    if (rateChanged) renderCart();
+}
+
+function formatBolivar(usdAmount) {
+    const usd = Number(usdAmount) || 0;
+    if (!bcvRate || usd <= 0) return '';
+    return `Bs ${(usd * bcvRate).toLocaleString('es-VE', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    })}`;
+}
+
+function refreshBolivarAmounts() {
+    document.querySelectorAll('[data-usd]').forEach((el) => {
+        const text = formatBolivar(el.dataset.usd);
+        el.textContent = text;
+        el.hidden = !text;
+    });
+}
+
+function readBcvCache() {
+    try {
+        const cached = JSON.parse(localStorage.getItem(BCV_CACHE_KEY) || 'null');
+        if (
+            cached &&
+            Number.isFinite(cached.rate) &&
+            cached.rate > 0 &&
+            Date.now() - Number(cached.timestamp) < BCV_CACHE_TTL
+        ) {
+            return cached;
+        }
+    } catch (error) {}
+    return null;
+}
+
+async function loadBcvRate() {
+    const cached = readBcvCache();
+    if (cached) renderBcvRate(cached.rate, cached.date);
+
+    let timer;
+    try {
+        const controller = new AbortController();
+        timer = setTimeout(() => controller.abort(), 7000);
+        const response = await fetch(BCV_API_URL, {
+            signal: controller.signal,
+            headers: { Accept: 'application/json' },
+        });
+        if (!response.ok) throw new Error('Respuesta inválida');
+        const data = await response.json();
+        const rate = Number(data && (data.promedio ?? data.venta ?? data.compra));
+        if (!Number.isFinite(rate) || rate <= 0) throw new Error('Tasa inválida');
+        const dateValue = data.fechaActualizacion || new Date().toISOString();
+        renderBcvRate(rate, dateValue);
+        try {
+            localStorage.setItem(
+                BCV_CACHE_KEY,
+                JSON.stringify({ rate, date: dateValue, timestamp: Date.now() })
+            );
+        } catch (error) {}
+    } catch (error) {
+        if (!cached) {
+            const fallback =
+                typeof BCV_FALLBACK_RATE === 'number' ? BCV_FALLBACK_RATE : 0;
+            if (fallback > 0) renderBcvRate(fallback, null);
+        }
+    } finally {
+        clearTimeout(timer);
+    }
 }
 
 function imageSources(source) {
@@ -249,6 +355,15 @@ function renderCart() {
     }
     if (cartTotal) cartTotal.textContent = formatCurrency(subtotal);
     if (checkoutTotal) checkoutTotal.textContent = formatCurrency(subtotal);
+    const subtotalBs = formatBolivar(subtotal);
+    if (cartTotalBs) {
+        cartTotalBs.textContent = subtotalBs;
+        cartTotalBs.hidden = !subtotalBs;
+    }
+    if (checkoutTotalBs) {
+        checkoutTotalBs.textContent = subtotalBs;
+        checkoutTotalBs.hidden = !subtotalBs;
+    }
     if (cartCheckoutBtn) cartCheckoutBtn.disabled = cart.length === 0;
     if (cartSubtitle) {
         cartSubtitle.textContent = cart.length
@@ -273,6 +388,8 @@ function renderCart() {
         row.className = 'cart-item';
         const safeSlug = escapeHtml(item.slug);
         const safeTitle = escapeHtml(item.title);
+        const lineTotal = parsePrice(item.price) * item.quantity;
+        const lineBs = formatBolivar(lineTotal);
         row.innerHTML = `
             <img class="cart-item-image" src="${escapeHtml(item.image || PLACEHOLDER_IMAGE)}" alt="" />
             <div class="cart-item-info">
@@ -287,7 +404,10 @@ function renderCart() {
                             <i class="fas fa-plus" aria-hidden="true"></i>
                         </button>
                     </div>
-                    <span class="cart-item-price">${formatCurrency(parsePrice(item.price) * item.quantity)}</span>
+                    <span class="cart-item-prices">
+                        <span class="cart-item-price">${formatCurrency(lineTotal)}</span>
+                        <span class="cart-item-price-bs" data-usd="${lineTotal}"${lineBs ? '' : ' hidden'}>${lineBs}</span>
+                    </span>
                 </div>
             </div>
             <button type="button" class="cart-item-remove" data-action="remove" data-slug="${safeSlug}" aria-label="Eliminar ${safeTitle} del carrito">
@@ -559,6 +679,9 @@ function createProductCard(product, family, slug) {
     const safeTitle = escapeHtml(product.title);
     const safeFamily = escapeHtml(family.title);
     const safePrice = escapeHtml(product.price);
+    const usdPrice = parsePrice(product.price);
+    const priceBs = formatBolivar(usdPrice);
+    const priceBsMarkup = `<span class="price-bs" data-usd="${usdPrice}"${priceBs ? '' : ' hidden'}>${priceBs}</span>`;
     const badgeMarkup = product.badge
         ? `<span class="card-badge ${badgeClass(product.badge)}">${escapeHtml(badgeLabel(product))}</span>`
         : '';
@@ -589,6 +712,7 @@ function createProductCard(product, family, slug) {
             <div class="product-front-price">
                 <span class="price-current">${safePrice}</span>
                 ${product.oldPrice ? `<span class="price-old">${escapeHtml(product.oldPrice)}</span>` : ''}
+                ${priceBsMarkup}
             </div>
             <span class="cover-hint"><i class="fas fa-hand-pointer" aria-hidden="true"></i> Click para ver detalles / Pedir</span>
         </div>
@@ -663,6 +787,7 @@ function createProductCard(product, family, slug) {
             <div class="card-price">
                     <span class="price-current">${safePrice}</span>
                     ${product.oldPrice ? `<span class="price-old">${escapeHtml(product.oldPrice)}</span>` : ''}
+                    ${priceBsMarkup}
                 </div>
                 <div class="order-section">
                      <a class="order-whatsapp-btn"
@@ -1262,4 +1387,6 @@ if (typeof MOBILE_QUERY.addEventListener === 'function') {
 initBrandFilter();
 renderProducts();
 renderCart();
+loadBcvRate();
+setInterval(loadBcvRate, BCV_CACHE_TTL);
 focusLinkedProduct();
